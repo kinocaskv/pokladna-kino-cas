@@ -1,7 +1,7 @@
 // Service worker webové verze: ukládá obálku aplikace, aby pokladna naskočila
 // i při pomalém spojení. Datové požadavky (RPC) se nikdy neukládají — jdou vždy
 // na server, prodeje offline řeší fronta v aplikaci.
-const CACHE = "pokladna-kino-cas-v1";
+const CACHE = "pokladna-kino-cas-v2";
 const SHELL = ["./", "index.html", "style.css", "config.js", "js/photos.js", "js/icons.js",
   "js/backend.js", "js/qrcode.js", "js/xlsx.min.js", "js/app.js", "manifest.webmanifest"];
 self.addEventListener("install", e => {

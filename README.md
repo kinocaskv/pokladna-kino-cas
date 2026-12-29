@@ -22,7 +22,7 @@ Dnešní webová pokladna (Space `pokladna-baru-kino-cas`) běží dál beze zm�
 - DPH: režim plátce od 1. 1. 2027 (DIČ CZ73854867 editovatelné v Nastavení, sazby u zboží — ověřit s účetní).
 - **EET 2.0**: fronta tržeb, testovací režim (kódy TEST-…), storno jako navazující záznam. Ostré odeslání se aktivuje až po nahrání reálného certifikátu majitele přímo v pokladně (Majitel → Nastavení → EET 2.0); certifikát se ukládá jen na serveru a nikdy nechodí do chatu ani do záloh.
 - Offline prodej s frontou v zařízení a automatickou dosynchronizací (idempotentní — bez duplikací).
-- Přihlášení obsluha / majitel PINem. Teplé střední téma + přepínač jasu per zařízení. Logo Kina Čas beze změny.
+- Přihlášení obsluha / majitel PINem. Prémiový tmavý vzhled „kino noc" (červený akcent, zlaté ceny, velké foto-karty zboží) + přepínač jasu per zařízení (Světlá / Tmavá prémiová / Nejtemnější). Logo Kina Čas beze změny, na světlé podložce.
 - BEZ skladu, inventur, surovin a receptur, chytrých pomocníků, věrnostních karet, plánování směn, mezd a checklistů (majitel je výslovně zrušil 28.–29. 12. 2026).
 
 ## Uvedení do provozu (jednou, v tomto pořadí)
