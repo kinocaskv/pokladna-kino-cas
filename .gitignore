@@ -1,0 +1,4 @@
+# Podpisový klíč APK — NIKDY necommitovat, existuje jen na tomto počítači.
+android/keystore/
+android/build/
+*.jks
