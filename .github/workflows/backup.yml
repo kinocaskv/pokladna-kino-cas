@@ -1,0 +1,32 @@
+# Druhé místo záloh: denně stáhne export databáze pokladny a uloží ho do
+# adresáře backups/ tohoto repozitáře. Běží jen když jsou v repozitáři
+# nastavené secrets POS_SUPABASE_URL, POS_ANON_KEY a POS_OWNER_PIN.
+name: Denni zaloha pokladny
+on:
+  schedule:
+    - cron: "15 3 * * *"
+  workflow_dispatch:
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Stáhnout zálohu
+        env:
+          POS_URL: ${{ secrets.POS_SUPABASE_URL }}
+          POS_ANON_KEY: ${{ secrets.POS_ANON_KEY }}
+          POS_OWNER_PIN: ${{ secrets.POS_OWNER_PIN }}
+        run: |
+          if [ -z "$POS_URL" ]; then echo "Secrets nejsou nastavené, přeskakuji."; exit 0; fi
+          node backup/backup.mjs backups
+      - name: Uložit zálohu do repozitáře
+        run: |
+          git config user.name "pokladna-zaloha"
+          git config user.email "zaloha@localhost"
+          git add backups || true
+          git diff --cached --quiet || (git commit -m "Denní záloha pokladny" && git push)
