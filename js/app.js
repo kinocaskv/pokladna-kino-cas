@@ -3,7 +3,7 @@
 // menu board (?rezim=menu), objednávka ze stolu (?stul=TOKEN).
 (function () {
   "use strict";
-  const B = window.POSBackend, PHOTOS = window.POS_PHOTOS || {}, ICON = window.POS_ICONS;
+  const B = window.POSBackend, PHOTOS = window.POS_PHOTOS || {}, ICON = window.POS_ICONS, NAV = window.POS_NAV;
   const $app = document.getElementById("app");
   const $modal = document.getElementById("modal-root");
   const $toast = document.getElementById("toast-root");
@@ -227,19 +227,19 @@
       '<span class="venue">' + esc(b.settings.venue_name) + " · bar</span>" +
       '<span class="spacer"></span>' +
       '<span class="chip" id="net-chip"><span class="dot"></span><span id="net-txt">Online</span></span>' +
-      (b.my_shift ? '<span class="chip">Směna běží</span>' : '<span class="chip" style="border-color:var(--danger)">Bez směny</span>') +
-      '<span class="chip">' + esc(S.user.name) + (S.user.role === "owner" ? " · majitel" : "") + "</span>" +
+      (b.my_shift ? '<span class="chip shiftc">Směna běží</span>' : '<span class="chip shiftc" style="border-color:var(--danger)">Bez směny</span>') +
+      '<span class="chip userc">' + esc(S.user.name) + (S.user.role === "owner" ? " · majitel" : "") + "</span>" +
       '<span class="chip"><button id="logout">Odhlásit</button></span>' +
       "</div>");
     $app.appendChild(top);
     const main = h('<div class="main"></div>');
     $app.appendChild(main);
     const nav = h('<nav class="bottomnav">' +
-      '<button data-s="sell" class="' + (S.screen === "sell" ? "active" : "") + '">Prodej</button>' +
-      '<button data-s="tables" class="' + (S.screen === "tables" ? "active" : "") + '">Stoly</button>' +
-      '<button data-s="orders" class="' + (S.screen === "orders" ? "active" : "") + '">Objednávky' + (newOrders ? '<span class="badge">' + newOrders + "</span>" : "") + "</button>" +
-      '<button data-s="shift" class="' + (S.screen === "shift" ? "active" : "") + '">Směna</button>' +
-      (S.user.role === "owner" ? '<button data-s="owner" class="' + (S.screen === "owner" ? "active" : "") + '">Majitel</button>' : "") +
+      '<button data-s="sell" class="' + (S.screen === "sell" ? "active" : "") + '"><span class="nic">' + NAV("sell", 23) + "</span>Prodej</button>" +
+      '<button data-s="tables" class="' + (S.screen === "tables" ? "active" : "") + '"><span class="nic">' + NAV("tables", 23) + "</span>Stoly</button>" +
+      '<button data-s="orders" class="' + (S.screen === "orders" ? "active" : "") + '"><span class="nic">' + NAV("bell", 23) + "</span>Objednávky" + (newOrders ? '<span class="badge">' + newOrders + "</span>" : "") + "</button>" +
+      '<button data-s="shift" class="' + (S.screen === "shift" ? "active" : "") + '"><span class="nic">' + NAV("clock", 23) + "</span>Směna</button>" +
+      (S.user.role === "owner" ? '<button data-s="owner" class="' + (S.screen === "owner" ? "active" : "") + '"><span class="nic">' + NAV("crown", 23) + "</span>Majitel</button>" : "") +
       "</nav>");
     $app.appendChild(nav);
     nav.querySelectorAll("button").forEach(btn => btn.onclick = () => { S.screen = btn.dataset.s; S.tabDetail = null; renderApp(); });
@@ -276,10 +276,27 @@
   }
 
   // ── Prodejní obrazovka ───────────────────────────────────────────────────
+  // Vzhled dlaždic: druhová ikona se upřesní podle názvu zboží, aby se stejný
+  // hrnek neopakoval (espresso ≠ lungo ≠ cappuccino ≠ latte…). Jen prezentace.
+  const ICON_BY_NAME = [
+    [/doppio/i, "doppio"], [/lungo/i, "lungo"], [/cappuccino/i, "cappuccino"],
+    [/flat white/i, "flatwhite"], [/americano/i, "mug"], [/latte/i, "latteglass"], [/espresso/i, "espresso"]
+  ];
+  function iconFor(p) {
+    const ic = p.icon || "cup", n = p.name || "";
+    if (ic === "coffee") { for (const [re, nm] of ICON_BY_NAME) if (re.test(n)) return nm; return "coffee"; }
+    if (ic === "wine") { if (/láhev/i.test(n)) return "winebottle"; if (/prosecco 0,2|bardotky/i.test(n)) return "flute"; return "wine"; }
+    if (ic === "cocktail") { if (/spritz/i.test(n)) return "spritz"; if (/mojito/i.test(n)) return "highball"; return "cocktail"; }
+    if (ic === "combo") { if (/avengers/i.test(n)) return "tray"; return "combo"; }
+    if (ic === "cake") { if (/koláč/i.test(n)) return "pie"; if (/zákusek/i.test(n)) return "cupcake"; return "cake"; }
+    return ic;
+  }
   function tilePic(p) {
     if (p.photo_key && PHOTOS[p.photo_key]) return '<img alt="" loading="lazy" src="' + PHOTOS[p.photo_key] + '">';
-    return ICON(p.icon || "cup", 46);
+    return '<span class="ic">' + ICON(iconFor(p), 48) + "</span>";
   }
+  function tileCls(p) { return "tile" + (p.photo_key && PHOTOS[p.photo_key] ? " has-photo" : ""); }
+  function catColor(cats, id) { const c = (cats || []).find(x => x.id === id); return (c && c.color) || "#6B5A73"; }
   function renderSell(main) {
     const b = S.boot;
     if (!S.cat) S.cat = (b.categories.find(c => c.active) || {}).id;
@@ -288,7 +305,7 @@
     const sell = h('<div class="sell"></div>');
     const cats = h('<div class="cats"></div>');
     b.categories.filter(c => c.active).forEach(c => {
-      const btn = h('<button class="' + (S.cat === c.id ? "active" : "") + '">' + esc(c.name) + "</button>");
+      const btn = h('<button class="' + (S.cat === c.id ? "active" : "") + '" style="--cat:' + (c.color || "#6B5A73") + '"><span class="cic">' + ICON(c.icon || "cup", 20) + "</span><span>" + esc(c.name) + "</span></button>");
       btn.onclick = () => { S.cat = c.id; renderApp(); };
       cats.appendChild(btn);
     });
@@ -297,7 +314,7 @@
     const tiles = tw.querySelector(".tiles");
     b.products.filter(p => p.active && p.category_id === S.cat).forEach(p => {
       const inCart = S.cart.filter(i => i.product_id === p.id).reduce((a, i) => a + i.qty, 0);
-      const t = h('<button class="tile"><span class="pic">' + tilePic(p) + '</span>' +
+      const t = h('<button class="' + tileCls(p) + '" style="--cat:' + catColor(b.categories, p.category_id) + '"><span class="pic">' + tilePic(p) + '</span>' +
         (inCart ? '<span class="qty">' + inCart + "</span>" : "") +
         '<span class="nm">' + esc(p.name) + '</span><span class="pr">' + fmt(p.price_hal) + '</span><span class="plus">+</span></button>');
       t.onclick = () => { addToCart({ product_id: p.id, qty: 1 }); };
@@ -714,7 +731,7 @@
     function draw(catId) {
       tiles.innerHTML = "";
       b.products.filter(p => p.active && p.category_id === catId).forEach(p => {
-        const t = h('<button class="tile"><span class="pic">' + tilePic(p) + '</span><span class="nm">' + esc(p.name) + '</span><span class="pr">' + fmt(p.price_hal) + '</span><span class="plus">+</span></button>');
+        const t = h('<button class="' + tileCls(p) + '" style="--cat:' + catColor(b.categories, p.category_id) + '"><span class="pic">' + tilePic(p) + '</span><span class="nm">' + esc(p.name) + '</span><span class="pr">' + fmt(p.price_hal) + '</span><span class="plus">+</span></button>');
         t.onclick = async () => {
           const r = await rpc("pos_tab_add", { p_token: S.token, p_tab_id: tab.id, p_items: [{ product_id: p.id, qty: 1 }] });
           if (r && !r.error && r.ok) { toast("Přidáno: " + esc(p.name), "ok"); await refreshBoot(); }
@@ -1272,7 +1289,7 @@
       '<label class="f">Upozornit na rychlé prodeje dne nad (počet)</label><input class="in" id="th-quick" inputmode="numeric" value="' + (st.thresholds.quick_alert_count || 10) + '">' +
       '<div class="acts" style="margin-top:10px"><button class="btn" id="th-save">Uložit prahy</button></div>' +
       '<label class="f">Jas pokladny na tomto zařízení</label><div class="seg" id="theme-seg">' +
-      [["light", "Světlejší"], ["mid", "Střední"], ["dark", "Tmavší"]].map(([k, n]) => '<button data-t="' + k + '" class="' + (theme === k ? "active" : "") + '">' + n + "</button>").join("") + "</div>" +
+      [["light", "Světlá"], ["mid", "Tmavá prémiová"], ["dark", "Nejtemnější"]].map(([k, n]) => '<button data-t="' + k + '" class="' + (theme === k ? "active" : "") + '">' + n + "</button>").join("") + "</div>" +
       '<label class="f">Zvuk nové objednávky</label><div class="seg" id="tone-seg">' +
       [["bell", "Zvonek"], ["alarm", "Alarm"], ["chime", "Melodie"]].map(([k, n]) => '<button data-t="' + k + '" class="' + (tone === k ? "active" : "") + '">' + n + "</button>").join("") +
       '<button class="btn ghost" id="tone-test" style="padding:8px 14px">Přehrát zkušební tón</button></div></div>' +
@@ -1396,10 +1413,10 @@
     async function drawMenu() {
       const d = await rpc("pos_menu_get", {});
       if (!d || d.error) { main.innerHTML = '<p class="muted">Menu se nenačetlo. Zkus to prosím za chvíli znovu.</p>'; return; }
-      main.innerHTML = d.categories.map(c => "<h2 style='margin:10px 0 6px'>" + esc(c.name) + "</h2><div class='tiles'>" +
+      main.innerHTML = d.categories.map(c => "<h2 class='to-cat' style='--cat:" + (c.color || "#6B5A73") + "'>" + esc(c.name) + "</h2><div class='tiles'>" +
         d.products.filter(p => p.category_id === c.id).map(p => {
           const q = cart.filter(i => i.product_id === p.id).reduce((a, i) => a + i.qty, 0);
-          return '<button class="tile" data-p="' + p.id + '"><span class="pic">' + (p.photo_key && PHOTOS[p.photo_key] ? '<img alt="" loading="lazy" src="' + PHOTOS[p.photo_key] + '">' : ICON(p.icon || "cup", 46)) + "</span>" +
+          return '<button class="' + tileCls(p) + '" style="--cat:' + (c.color || "#6B5A73") + '" data-p="' + p.id + '"><span class="pic">' + tilePic(p) + "</span>" +
             (q ? '<span class="qty">' + q + "</span>" : "") + '<span class="nm">' + esc(p.name) + '</span><span class="pr">' + fmt(p.price_hal) + '</span><span class="plus">+</span></button>';
         }).join("") + "</div>").join("");
       main.querySelectorAll("[data-p]").forEach(x => x.onclick = () => {
